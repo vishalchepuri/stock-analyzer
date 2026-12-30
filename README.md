@@ -13,7 +13,24 @@ resume, and shows the whole hunt on a Prefab dashboard in a browser tab.
 
 The agent calls `fetch_job_post` (internet), asks me to approve `save_job` (file CRUD; the server
 stores the job with its match score), reads the score and missing skills, then calls
-`show_dashboard` (Prefab UI), which opens in the browser. With a real job link, use the same
+`show_dashboard` (Prefab UI).
+
+## The web page
+
+`python web_app.py` opens a page at http://127.0.0.1:8080 with the chat on the left and the
+Prefab dashboard on the right.
+
+- **Chat:** type to the agent, or press one of the example prompts. Every LLM step, tool call and
+  tool result shows up as it happens; click a result to see what the server returned.
+- **Approve / Reject:** when the agent wants to save, update, delete or clear, a card shows the tool
+  and its arguments with Approve and Reject buttons (red for delete and clear, "This cannot be
+  undone"). Reject reaches the agent as "The user declined this action. Do not try it again.",
+  exactly like typing n in the terminal. No answer in 5 minutes counts as Reject.
+- **Dashboard:** reloads by itself after every change, or with Refresh.
+- **Same agent:** it is the same Gemini loop as `agent.py` and the same MCP server, started over
+  stdio. The conversation is kept between messages; New chat starts over (saved jobs stay).
+- **Safe locally:** it listens on 127.0.0.1 only, and refuses requests from other web sites (Origin
+  check, JSON only), so a page you visit cannot chat or press Approve for you. With a real job link, use the same
 prompt with your link, or run with `--offline` to use the built-in sample job posts.
 
 ## Tools
@@ -99,9 +116,11 @@ The repo only has the clearly labelled sample resume.
 | `job_store.py` | Create, read, update and delete in the JSON file |
 | `dashboard.py` | The Prefab dashboard |
 | `agent.py` | The Gemini agent loop from Session 3 / code5, with approval, logs and the browser tab |
+| `web_app.py`, `web/` | The web page: chat, dashboard and Approve / Reject buttons, around the same agent loop |
 | `ui_preview.py` | The same dashboard as an MCP App for `fastmcp dev apps`, like code9 |
 | `http_client.py` | Tries the HTTP server with no token and the three tokens, like code7 |
-| `test_job_tracker.py` | 74 contract tests, no LLM and no network |
+| `test_job_tracker.py` | 74 contract tests for the server, no LLM and no network |
+| `test_web_app.py` | 26 tests for the web page: Approve, Reject, no answer, one run at a time, other sites refused, read-only mode, with a scripted LLM |
 | `data/resume.sample.md` | A SAMPLE resume of a made-up person. Put yours in `data/resume.md` |
 | `docs/test_output.txt` | Output of the last test run |
 | `logs/` | One log per agent run: every LLM step, tool call, approval and result |
@@ -124,8 +143,20 @@ To use your own resume, save it as text in `data\resume.md` (copy and paste from
 
 ## Run it
 
+Start with the web page:
+
 ```
-python -m pytest -q                                   # the contract tests
+python web_app.py --offline
+```
+
+It opens http://127.0.0.1:8080 in your browser. If it does not, open that address yourself.
+Stop it with Ctrl+C. Without `--offline` it reads real job links. In the terminal instead:
+
+```
+python -m pytest -q                                   # all 100 tests
+python web_app.py --offline                           # the web page with sample job posts, then use the chat
+python web_app.py                                     # the web page with real job links
+python web_app.py --read-only                         # the web page, and the server refuses every change
 python agent.py --offline                             # the example prompt with sample job posts
 python agent.py "Read <your job link> and save it, check my match, show my dashboard"
 python agent.py "Move J-101 to interview, HR call on 2027-01-08"

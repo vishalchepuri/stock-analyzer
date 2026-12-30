@@ -18,6 +18,7 @@ Needs a .env file in this folder:  GEMINI_API_KEY=your-key-here
 
 import argparse
 import asyncio
+import inspect
 import json
 import os
 import re
@@ -94,8 +95,28 @@ def open_dashboard(result) -> None:
         webbrowser.open(Path(path).as_uri())
 
 
-async def run_agent(client: Client, question: str, approve=ask_person, max_steps: int = 12) -> str:
-    log(f"\nUser: {question}")
+async def run_agent(
+    client: Client,
+    question: str,
+    approve=ask_person,
+    max_steps: int = 12,
+    emit=None,
+    history: list | None = None,
+    on_dashboard=open_dashboard,
+) -> str:
+    """The Session 3 loop with MCP tools.
+
+    approve(name, args, destructive) may be a normal function (the terminal y/n) or an async one
+    (the web page's Approve / Reject buttons). emit(kind, data) receives every step, for the web page.
+    history keeps the conversation between messages; leave it out for a fresh one.
+    """
+
+    async def say(kind: str, line: str, **data) -> None:
+        log(line)
+        if emit:
+            await emit(kind, {"text": line.strip(), **data})
+
+    await say("user", f"\nUser: {question}")
     llm = genai.Client()
     tools = {t.name: t for t in (await client.list_tools()).tools}  # 1. discovery
     log(f"  tools from the server: {', '.join(tools)}")
@@ -105,23 +126,26 @@ async def run_agent(client: Client, question: str, approve=ask_person, max_steps
         tools=[types.Tool(function_declarations=[to_gemini(t) for t in tools.values()])],
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),  # we run the loop
     )
-    contents = [types.Content(role="user", parts=[types.Part(text=question)])]
+    contents = history if history is not None else []
+    contents.append(types.Content(role="user", parts=[types.Part(text=question)]))
 
     for step in range(1, max_steps + 1):
         response = await ask_llm(llm, contents, config)
         usage = response.usage_metadata
-        log(f"[step {step}] LLM {MODEL}: {getattr(usage, 'prompt_token_count', '?')} tokens in, "
-            f"{getattr(usage, 'candidates_token_count', '?')} out")
+        await say("llm", f"[step {step}] LLM {MODEL}: {getattr(usage, 'prompt_token_count', '?')} tokens in, "
+                  f"{getattr(usage, 'candidates_token_count', '?')} out", step=step)
         calls = response.function_calls or []
         if not calls:
-            log(f"Agent: {response.text}")
-            return response.text or ""
+            answer = response.text or ""
+            contents.append(types.Content(role="model", parts=[types.Part(text=answer)]))
+            await say("answer", f"Agent: {answer}", answer=answer)
+            return answer
 
         contents.append(response.candidates[0].content)
         replies = []
         for call in calls:
             args = dict(call.args or {})
-            log(f"  LLM asks: {call.name}({json.dumps(args, ensure_ascii=False)})")
+            await say("tool_call", f"  LLM asks: {call.name}({json.dumps(args, ensure_ascii=False)})", tool=call.name, args=args)
             hints = tools[call.name].annotations if call.name in tools else None
             if call.name not in tools:
                 output = {"error": f"There is no tool called {call.name}. Use one of: {', '.join(tools)}."}
@@ -129,22 +153,28 @@ async def run_agent(client: Client, question: str, approve=ask_person, max_steps
                 output = None
             else:
                 allowed = approve(call.name, args, bool(hints and hints.destructive_hint))  # 3. approval in code, not in the prompt
-                log(f"  person {'approved' if allowed else 'declined'} {call.name}")
+                if inspect.isawaitable(allowed):
+                    allowed = await allowed
+                await say("approval", f"  person {'approved' if allowed else 'declined'} {call.name}", tool=call.name, allowed=bool(allowed))
                 output = None if allowed else {"error": "The user declined this action. Do not try it again."}
 
+            changed = False
             if output is None:
                 result = await client.call_tool(call.name, args)  # 2. the call goes to the server
                 text = "\n".join(block.text for block in result.content if block.type == "text")
                 output = {"error" if result.is_error else "result": text}
-                if call.name == "show_dashboard" and not result.is_error:
-                    open_dashboard(result)
-            log(f"  {call.name} -> {str(output)[:300]}")
+                changed = not result.is_error and not (hints and hints.read_only_hint)
+                if call.name == "show_dashboard" and not result.is_error and on_dashboard:
+                    on_dashboard(result)
+                    changed = True
+            await say("tool_result", f"  {call.name} -> {str(output)[:300]}", tool=call.name,
+                      ok="result" in output, result=str(next(iter(output.values())))[:1500], changed=changed)
             part = types.Part.from_function_response(name=call.name, response=output)
             part.function_response.id = call.id  # say which call this answers
             replies.append(part)
         contents.append(types.Content(role="user", parts=replies))
 
-    log("Stopped: too many steps.")
+    await say("answer", "Stopped: too many steps.", answer="Stopped: too many steps.")
     return "Stopped: too many steps."
 
 
