@@ -1,0 +1,53 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- .venv/bin/python
+cachedir: .pytest_cache
+rootdir: .
+plugins: anyio-4.17.0, platformdirs-4.16.0
+collecting ... collected 44 items
+
+test_watchlist_server.py::test_tool_names_and_schemas_do_not_change PASSED [  2%]
+test_watchlist_server.py::test_read_only_and_destructive_hints PASSED    [  4%]
+test_watchlist_server.py::test_add_with_percent_target_uses_todays_price PASSED [  6%]
+test_watchlist_server.py::test_ticker_is_cleaned_before_use PASSED       [  9%]
+test_watchlist_server.py::test_find_ticker_turns_a_name_into_a_symbol PASSED [ 11%]
+test_watchlist_server.py::test_closed_market_is_a_note_not_an_error PASSED [ 13%]
+test_watchlist_server.py::test_update_and_remove PASSED                  [ 15%]
+test_watchlist_server.py::test_unknown_ticker_points_to_find_ticker_and_saves_nothing PASSED [ 18%]
+test_watchlist_server.py::test_malformed_tickers_are_refused[INFY NS] PASSED [ 20%]
+test_watchlist_server.py::test_malformed_tickers_are_refused[INFY;DROP] PASSED [ 22%]
+test_watchlist_server.py::test_malformed_tickers_are_refused[] PASSED    [ 25%]
+test_watchlist_server.py::test_malformed_tickers_are_refused[   ] PASSED [ 27%]
+test_watchlist_server.py::test_malformed_tickers_are_refused[../etc] PASSED [ 29%]
+test_watchlist_server.py::test_malformed_tickers_are_refused[AAAAAAAAAAAAAAAAAAAAA] PASSED [ 31%]
+test_watchlist_server.py::test_malformed_tickers_are_refused[\u0418\u041d\u0424\u0418] PASSED [ 34%]
+test_watchlist_server.py::test_duplicate_points_to_update PASSED         [ 36%]
+test_watchlist_server.py::test_missing_stock_points_to_list_watchlist PASSED [ 38%]
+test_watchlist_server.py::test_bad_arguments_are_refused[args0] PASSED   [ 40%]
+test_watchlist_server.py::test_bad_arguments_are_refused[args1] PASSED   [ 43%]
+test_watchlist_server.py::test_bad_arguments_are_refused[args2] PASSED   [ 45%]
+test_watchlist_server.py::test_bad_arguments_are_refused[args3] PASSED   [ 47%]
+test_watchlist_server.py::test_bad_arguments_are_refused[args4] PASSED   [ 50%]
+test_watchlist_server.py::test_bad_arguments_are_refused[args5] PASSED   [ 52%]
+test_watchlist_server.py::test_bad_arguments_are_refused[args6] PASSED   [ 54%]
+test_watchlist_server.py::test_update_needs_something_to_change PASSED   [ 56%]
+test_watchlist_server.py::test_read_is_retried_when_the_source_hiccups PASSED [ 59%]
+test_watchlist_server.py::test_source_down_on_read_says_try_later PASSED [ 61%]
+test_watchlist_server.py::test_source_down_during_add_adds_nothing PASSED [ 63%]
+test_watchlist_server.py::test_slow_source_times_out PASSED              [ 65%]
+test_watchlist_server.py::test_find_ticker_with_no_match PASSED          [ 68%]
+test_watchlist_server.py::test_read_only_caller_cannot_change_anything PASSED [ 70%]
+test_watchlist_server.py::test_editor_can_add_but_not_delete PASSED      [ 72%]
+test_watchlist_server.py::test_no_scopes_means_no_access PASSED          [ 75%]
+test_watchlist_server.py::test_damaged_file_is_never_overwritten PASSED  [ 77%]
+test_watchlist_server.py::test_file_with_wrong_shape_counts_as_damaged PASSED [ 79%]
+test_watchlist_server.py::test_failed_save_changes_nothing PASSED        [ 81%]
+test_watchlist_server.py::test_watchlist_has_a_limit PASSED              [ 84%]
+test_watchlist_server.py::test_parallel_adds_lose_nothing PASSED         [ 86%]
+test_watchlist_server.py::test_notes_with_quotes_and_unicode_survive PASSED [ 88%]
+test_watchlist_server.py::test_dashboard_with_an_empty_watchlist PASSED  [ 90%]
+test_watchlist_server.py::test_dashboard_survives_one_bad_stock PASSED   [ 93%]
+test_watchlist_server.py::test_dashboard_when_the_source_is_down PASSED  [ 95%]
+test_watchlist_server.py::test_dashboard_cannot_be_broken_by_notes PASSED [ 97%]
+test_watchlist_server.py::test_agent_asks_before_delete_and_respects_no PASSED [100%]
+
+============================== 44 passed in 6.76s ==============================

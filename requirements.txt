@@ -1,0 +1,9 @@
+# Python 3.11 or newer. Check after install:
+#   python -c "from importlib.metadata import version; print('mcp', version('mcp'))"   -> must print 2.4 or newer
+mcp>=2.4,<3
+fastmcp>=4.2        # only for ui_preview.py (fastmcp dev apps), as in code9
+prefab-ui>=0.22
+yfinance>=1.9
+google-genai>=3.12
+python-dotenv>=1.0
+pytest>=8
