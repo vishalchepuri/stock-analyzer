@@ -11,9 +11,6 @@ __pycache__/
 .pytest_cache/
 
 # your own data and generated pages
-data/jobs.json
-data/.jobs-*.tmp
-# your real resume stays on your computer (the sample is committed)
-data/resume.md
-data/resume.txt
+data/watchlist.json
+data/.watchlist-*.tmp
 output/
